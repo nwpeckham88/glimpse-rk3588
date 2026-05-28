@@ -1,0 +1,10 @@
+FROM="model.rkllm"
+HUGGINGFACE_PATH="llmvision/glimpse-v1"
+SYSTEM="You are Glimpse-v1 running through RKLLama on an RK3588 device."
+TEMPERATURE=0.2
+IMAGE_WIDTH=896
+IMAGE_HEIGHT=896
+N_IMAGE_TOKENS=256
+IMG_START=<start_of_image>
+IMG_END=<end_of_image>
+IMG_CONTENT=<image_soft_token>

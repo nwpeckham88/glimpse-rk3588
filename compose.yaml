@@ -1,0 +1,20 @@
+services:
+  rkllama:
+    container_name: ${RKLLAMA_CONTAINER_NAME:-glimpse-rkllama}
+    image: ${RKLLAMA_IMAGE:-ghcr.io/notpunchnox/rkllama:main}
+    platform: linux/arm64
+    privileged: true
+    restart: unless-stopped
+    ports:
+      - "${RKLLAMA_PORT:-8080}:8080"
+    environment:
+      RKLLAMA_SERVER_PORT: ${RKLLAMA_PORT:-8080}
+      RKLLAMA_DEBUG: ${RKLLAMA_DEBUG:-false}
+      RKLLAMA_PATHS_MODELS: /opt/rkllama/models
+      RKLLAMA_PATHS_DATA: /opt/rkllama/data
+      RKLLAMA_PATHS_LOGS: /opt/rkllama/logs
+    volumes:
+      - ./models:/opt/rkllama/models
+      - ./data:/opt/rkllama/data
+      - ./logs:/opt/rkllama/logs
+      - ./cache/huggingface:/root/.cache/huggingface
