@@ -79,12 +79,14 @@ docker compose up -d
 
 Copying `.env.example` to `.env` is optional if you are happy with the defaults. It is only needed when you want to change the image tag, container name, port, or debug flag.
 
+If you are upgrading from an earlier copy of this bundle, note that the default port is now `8133` instead of `8080`. To keep using the old port, create `.env` and set `RKLLAMA_PORT=8080` before starting the container.
+
 The container runs `rkllama` with:
 
 - privileged access enabled
 - `/opt/rkllama/models` mounted from `./models`
 - persistent `data`, `logs`, and Hugging Face cache directories
-- port `8080` exposed by default
+- port `8133` exposed by default
 - a health check against `/api/tags`
 
 ## 4. Smoke Test
@@ -92,7 +94,7 @@ The container runs `rkllama` with:
 List loaded models:
 
 ```bash
-curl http://localhost:8080/api/tags
+curl http://localhost:8133/api/tags
 ```
 
 Or use the bundled client inside the running container:
@@ -111,6 +113,7 @@ docker compose ps
 
 - `HUGGINGFACE_PATH="llmvision/glimpse-v1"` is included so `rkllama` can fetch tokenizer and template assets on first run. The board needs outbound network access the first time this model is initialized.
 - For air-gapped deployment, warm the model once on a connected board and keep the downloaded tokenizer files under `models/glimpse-v1/` when you move the bundle offline.
+- If port `8133` is already in use on the board, create `.env` and set `RKLLAMA_PORT` to another available port before running `docker compose up -d`.
 - If bridged networking causes issues on your board image, switch to host networking in `compose.yaml` and remove the `ports` section.
 - Docker may create `data/`, `logs/`, and `cache/` as root-owned directories on the host. If that makes log inspection annoying, fix ownership after first run with `sudo chown -R $USER:$USER data logs cache`.
 - `TEMPERATURE=0.2` in the `Modelfile` is only a conservative default for VLM question-answering. Tune it to your workload.
