@@ -14,6 +14,14 @@ class DeploymentPaths:
     rknn_source: Path
 
 
+def missing_default_message(target: str) -> str:
+    return (
+        "Default artifact discovery only works when this bundle still sits inside the full "
+        f"rk3588 workspace. Pass --{target} explicitly if you already copied glimpse-rk3588 "
+        "out as a standalone deployment folder."
+    )
+
+
 def newest_match(directory: Path, pattern: str) -> Path | None:
     matches = sorted(
         directory.glob(pattern),
@@ -25,6 +33,8 @@ def newest_match(directory: Path, pattern: str) -> Path | None:
 
 def resolve_default_rkllm(repo_root: Path) -> Path:
     rkllm_dir = repo_root / "rknn-llm" / "examples" / "multimodal_model_demo" / "rkllm"
+    if not rkllm_dir.is_dir():
+        raise SystemExit(missing_default_message("rkllm"))
     latest = newest_match(rkllm_dir, "*.rkllm")
     if latest is None:
         raise SystemExit(
@@ -34,10 +44,7 @@ def resolve_default_rkllm(repo_root: Path) -> Path:
     return latest
 
 
-def parse_args() -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parent
-    repo_root = script_dir.parent
-    default_model_root = script_dir / "models" / "glimpse-v1"
+def resolve_default_rknn(repo_root: Path) -> Path:
     default_rknn = (
         repo_root
         / "rknn-llm"
@@ -46,6 +53,17 @@ def parse_args() -> argparse.Namespace:
         / "rknn"
         / "glimpse-v1_vision_rk3588.rknn"
     )
+    if not default_rknn.is_file():
+        raise SystemExit(
+            f"Missing required source file: {default_rknn}. {missing_default_message('rknn')}"
+        )
+    return default_rknn
+
+
+def parse_args() -> argparse.Namespace:
+    script_dir = Path(__file__).resolve().parent
+    repo_root = script_dir.parent
+    default_model_root = script_dir / "models" / "glimpse-v1"
 
     parser = argparse.ArgumentParser(
         description="Stage Glimpse RKLLM and RKNN artifacts into the rkllama model layout.",
@@ -59,7 +77,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--rknn",
         type=Path,
-        default=default_rknn,
+        default=None,
         help="Path to the exported vision .rknn file.",
     )
     parser.add_argument(
@@ -97,7 +115,7 @@ def build_paths(args: argparse.Namespace) -> DeploymentPaths:
     script_dir = Path(__file__).resolve().parent
     repo_root = script_dir.parent
     rkllm_source = validate_source(args.rkllm or resolve_default_rkllm(repo_root), ".rkllm")
-    rknn_source = validate_source(args.rknn, ".rknn")
+    rknn_source = validate_source(args.rknn or resolve_default_rknn(repo_root), ".rknn")
 
     return DeploymentPaths(
         deployment_root=script_dir,

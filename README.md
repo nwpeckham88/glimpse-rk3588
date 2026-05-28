@@ -13,7 +13,7 @@ It uses the upstream `rkllama` container image instead of a custom local image b
 - A generated `.rknn` vision encoder export.
 - Docker running on the RK3588 board itself.
 
-This deployment bundle is not meant to be run with Windows Docker Desktop. Build and run it on the RK3588 board's Linux Docker engine.
+Run the staging step on the machine that holds the exported model artifacts. Run the container itself on the RK3588 board's Linux Docker engine, not on Windows Docker Desktop.
 
 ## Files
 
@@ -35,16 +35,18 @@ The `Modelfile` is pre-seeded with the Glimpse/Gemma3 multimodal properties used
 
 These values come from the local Rockchip multimodal demo notes for `llmvision/glimpse-v1`.
 
+Per the upstream `rkllama` README, multimodal encoder `.rknn` files are auto-discovered when they sit in the same model directory as the `.rkllm` and `Modelfile`. That is why this bundle stages the vision encoder as `models/glimpse-v1/vision.rknn` instead of adding a separate vision-path field to the `Modelfile`.
+
 ## 1. Stage The Models
 
-Run this on the machine that holds the exported artifacts:
+Run this on the machine that still has the full `rk3588/` workspace and the exported artifacts:
 
 ```powershell
 cd D:\Development\rk3588\glimpse-rk3588
 python .\prepare_model_layout.py
 ```
 
-If the RKLLM file is not the newest one in the export folder, pass it explicitly:
+If the RKLLM file is not the newest one in the export folder, or if this bundle has already been copied out of the full workspace, pass both artifacts explicitly:
 
 ```powershell
 python .\prepare_model_layout.py --rkllm D:\path\to\your\model.rkllm --rknn D:\path\to\your\vision.rknn --force
@@ -75,12 +77,15 @@ docker compose pull
 docker compose up -d
 ```
 
+Copying `.env.example` to `.env` is optional if you are happy with the defaults. It is only needed when you want to change the image tag, container name, port, or debug flag.
+
 The container runs `rkllama` with:
 
 - privileged access enabled
 - `/opt/rkllama/models` mounted from `./models`
 - persistent `data`, `logs`, and Hugging Face cache directories
 - port `8080` exposed by default
+- a health check against `/api/tags`
 
 ## 4. Smoke Test
 
@@ -96,8 +101,17 @@ Or use the bundled client inside the running container:
 docker compose exec rkllama rkllama_client list
 ```
 
+Check the container health state too:
+
+```bash
+docker compose ps
+```
+
 ## Notes
 
 - `HUGGINGFACE_PATH="llmvision/glimpse-v1"` is included so `rkllama` can fetch tokenizer and template assets on first run. The board needs outbound network access the first time this model is initialized.
+- For air-gapped deployment, warm the model once on a connected board and keep the downloaded tokenizer files under `models/glimpse-v1/` when you move the bundle offline.
 - If bridged networking causes issues on your board image, switch to host networking in `compose.yaml` and remove the `ports` section.
+- Docker may create `data/`, `logs/`, and `cache/` as root-owned directories on the host. If that makes log inspection annoying, fix ownership after first run with `sudo chown -R $USER:$USER data logs cache`.
+- `TEMPERATURE=0.2` in the `Modelfile` is only a conservative default for VLM question-answering. Tune it to your workload.
 - The official `rkllama` README documents multimodal support for Qwen2VL, Qwen2.5VL, Qwen3VL, MiniCPMV4, MiniCPMV4.5, and InternVL3.5. Glimpse is not explicitly listed upstream, so treat this bundle as the correct wiring for the exported files, with final runtime compatibility to be validated on-device.

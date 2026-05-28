@@ -13,6 +13,12 @@ services:
       RKLLAMA_PATHS_MODELS: /opt/rkllama/models
       RKLLAMA_PATHS_DATA: /opt/rkllama/data
       RKLLAMA_PATHS_LOGS: /opt/rkllama/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     volumes:
       - ./models:/opt/rkllama/models
       - ./data:/opt/rkllama/data
